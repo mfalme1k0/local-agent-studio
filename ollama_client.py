@@ -13,11 +13,15 @@ class OllamaClient:
         self,
         model: str,
         base_url: str = "http://localhost:11434",
-        timeout: int = 60,
+        timeout: int = 180,
+        num_ctx: int = 4096,
+        num_predict: int = 512,
     ):
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self.num_ctx = num_ctx
+        self.num_predict = num_predict
 
     def chat(self, system: str, user: str) -> str:
         payload = {
@@ -26,8 +30,8 @@ class OllamaClient:
             "keep_alive": 0,
             "think": False,
             "options": {
-                "num_ctx": 4096,
-                "num_predict": 1024,
+                "num_ctx": self.num_ctx,
+                "num_predict": self.num_predict,
             },
             "messages": [
                 {"role": "system", "content": system},
@@ -53,8 +57,9 @@ class OllamaClient:
 
             return content
 
+        except OllamaError:
+            raise
         except (HTTPError, URLError, TimeoutError, OSError) as error:
             raise OllamaError(f"Ollama request failed: {error}") from error
-
         except (json.JSONDecodeError, UnicodeDecodeError) as error:
             raise OllamaError(f"Invalid response from Ollama: {error}") from error
