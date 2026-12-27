@@ -54,3 +54,7 @@ class BaseAgentTests(unittest.TestCase):
 
         with self.assertRaises(AgentError):
             self.agent.run("Research the target audience.")
+
+
+if __name__ == "__main__":
+    unittest.main()
