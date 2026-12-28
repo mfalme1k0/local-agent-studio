@@ -1,4 +1,5 @@
 from ollama_client import OllamaClient
+from memory.project_memory import ProjectMemory
 
 
 class AgentError(Exception):
@@ -13,11 +14,13 @@ class BaseAgent:
         role: str,
         instructions: str,
         client: OllamaClient,
+        project_memory: ProjectMemory | None = None,
     ):
         self.name = name
         self.role = role
         self.instructions = instructions
         self.client = client
+        self.project_memory = project_memory
 
     def run(self, task: str) -> str:
         if not task or not task.strip():
@@ -31,6 +34,22 @@ class BaseAgent:
             "Do not invent facts. "
             "Clearly identify assumptions and missing information."
         )
+
+        if self.project_memory is not None:
+            try:
+                project_context = self.project_memory.load()
+            except Exception as error:
+                raise AgentError(
+                    f"{self.name} could not load project memory: {error}"
+                ) from error
+
+            system_prompt += (
+                "\n\nPROJECT MEMORY:\n"
+                "Treat this as shared project context. "
+                "Distinguish verified facts from assumptions "
+                "and recommendations.\n\n"
+                f"{project_context}"
+            )
 
         try:
             response = self.client.chat(
