@@ -57,7 +57,8 @@ class ToolRegistry:
 
         self._tools[name] = tool
 
-    def execute(self, name: str, arguments: dict):
+    def validate(self, name: str, arguments: dict) -> None:
+        """Validate a tool request without executing the tool."""
         if name not in self._tools:
             raise ToolRegistryError(f"Unknown tool: {name}")
 
@@ -75,7 +76,9 @@ class ToolRegistry:
         if schema is not None:
             self._validate_arguments(name, schema, arguments)
 
-        return tool.execute(arguments)
+    def execute(self, name: str, arguments: dict):
+        self.validate(name, arguments)
+        return self._tools[name].execute(arguments)
 
     def list_tools(self) -> list[dict]:
         return [

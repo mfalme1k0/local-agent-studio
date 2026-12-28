@@ -1,5 +1,6 @@
 from ollama_client import OllamaClient
 from memory.project_memory import ProjectMemory
+from tools.registry import ToolRegistry
 
 
 class AgentError(Exception):
@@ -15,12 +16,14 @@ class BaseAgent:
         instructions: str,
         client: OllamaClient,
         project_memory: ProjectMemory | None = None,
+        tool_registry: ToolRegistry | None = None,
     ):
         self.name = name
         self.role = role
         self.instructions = instructions
         self.client = client
         self.project_memory = project_memory
+        self.tool_registry = tool_registry
 
     def run(self, task: str) -> str:
         if not task or not task.strip():
@@ -33,7 +36,22 @@ class BaseAgent:
             "Stay within your assigned role. "
             "Do not invent facts. "
             "Clearly identify assumptions and missing information."
+            "\n\nAVAILABLE TOOLS:\n"
+            "The following tools are available to you. "
+            "Tool execution is controlled by the application.\n"
         )
+
+        if self.tool_registry is not None:
+            try:
+                available_tools = self.tool_registry.list_tools()
+            except Exception as error:
+                raise AgentError(
+                    f"{self.name} could not list available tools: {error}"
+                ) from error
+
+            system_prompt += (
+                "\\n" + repr(available_tools)
+            )
 
         if self.project_memory is not None:
             try:
